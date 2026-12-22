@@ -1,0 +1,40 @@
+# Local development database for the Artha CMS: PostgreSQL 13, the version of the cPanel host.
+#
+#   docker compose up -d     start (creates the container the first time)
+#   docker compose stop      stop, keeping the data
+#   docker compose logs db   see the database log
+#
+# The password comes from DB_PASSWORD in .env (not committed). It is set only when the volume is
+# created; later changes need ALTER USER in the database. DATABASE_URL in .env must use the same
+# user, password and port: postgresql://artha_cms:<DB_PASSWORD>@127.0.0.1:5436/artha_cms
+#
+# The data lives in the volume artha-cms-db-data. `docker compose down` keeps it;
+# `docker compose down -v` DELETES every article, user and session in it.
+
+name: artha-cms
+
+services:
+  db:
+    image: postgres:13-alpine
+    container_name: artha-cms-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: artha_cms
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: artha_cms
+    # 127.0.0.1 only: reachable from this computer, not from others on the same network.
+    # 5436, not 5432: no clash with other PostgreSQL servers (the Armada CMS uses 5435).
+    ports:
+      - '127.0.0.1:5436:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U artha_cms -d artha_cms']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
+    # A fixed name, so it is the same volume the database was first created in.
+    name: artha-cms-db-data

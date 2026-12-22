@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a84c6fe2-4f6a-47f5-9ab5-8322d822e57a",
+  "prevIds": [
+    "e4df671c-2347-444a-88e0-5f5e81982c2e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "articles",
+        "expires_on"
+      ],
+      "writes": [
+        "s|col|public.articles.expires_on",
+        "n|col|public.articles.expires_on",
+        "e|col|public.articles.expires_on"
+      ],
+      "reads": [
+        "n|tbl|public.articles",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "articles",
+        "name": "expires_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
