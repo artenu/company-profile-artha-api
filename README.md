@@ -51,7 +51,7 @@ places: that schema, `admin/src/features/articles/components/BlockEditor.jsx`, a
 
 ## Local development
 
-Needs Node 22.12+ and Docker (or any PostgreSQL 13+; production on cPanel is PostgreSQL 13).
+Needs Node 22.12+ and Docker (or any PostgreSQL 13+; production on ARMADA-SRV is PostgreSQL 17).
 
 ```bash
 # 1. Settings: copy .env.example to .env and set NODE_ENV=development, PORT=3001,
@@ -59,7 +59,7 @@ Needs Node 22.12+ and Docker (or any PostgreSQL 13+; production on cPanel is Pos
 #    postgresql://artha_cms:<password>@127.0.0.1:5436/artha_cms
 #    (127.0.0.1, not localhost: on this Windows machine "localhost" resolves to IPv6, which Docker doesn't answer)
 
-# 2. Database (docker-compose.yml): PostgreSQL 13, the version of the cPanel host, on port 5436
+# 2. Database (docker-compose.yml): PostgreSQL 13, on port 5436
 #    so it doesn't clash with other PostgreSQL servers (the Armada CMS uses 5435).
 #    It starts again with Docker Desktop. Never run `docker compose down -v`: it deletes the data.
 docker compose up -d --wait
@@ -114,45 +114,24 @@ built admin page too, at the URL it logs (normally http://127.0.0.1:3001)
 - Deleting an article or replacing a cover does not delete the image file: the live website
   keeps using it until the next Publish.
 
-## Deploy to cPanel
+## Deploy (ARMADA-SRV)
 
-One-time:
+Production runs on ARMADA-SRV beside the Armada CMS, with the same setup: immutable releases in
+`D:\ARMADA_SYSTEM\ArthaCMS`, a private PM2, the shared nginx, local PostgreSQL 17, a backup before
+every deploy and automatic rollback. The website `artha.co.id` stays on the cPanel host.
+`deploy/windows/README.md` has the one-time setup and the commands.
 
-1. **Subdomain** `cms.artha.co.id`, with AutoSSL (cPanel account `jobazowy`, the one that serves artha.co.id).
-2. **PostgreSQL Databases**: create a database and a user, give the user all privileges on it.
-   The host runs PostgreSQL 13 (no upgrade planned), which gets no security fixes any more: never
-   open it to the internet, and keep backups.
-3. **Setup Node.js App** → Create: Node 24 (or 22.12+), Production, application root e.g.
-   `artha-cms` (outside `public_html`), URL `cms.artha.co.id`, startup file `dist/main.js`.
-   The account has 1 GB of RAM: build on your computer or in CI, never on the server.
-4. Put a `.env` in the application root (see `.env.example`): `NODE_ENV=production`,
-   `DATABASE_URL`, `PUBLIC_URL=https://cms.artha.co.id`, `GITHUB_REPO`, `GITHUB_TOKEN`, and
-   optionally `DEEPL_API_KEY` (deepl.com → Account → API Keys) for the Translate button on the
-   edit page.
-5. `GITHUB_TOKEN`: GitHub → Settings → Developer settings → Fine-grained tokens: only the website
-   repository, permission **Contents: Read and write**. Renew it before it expires.
-6. In the **website** repo, GitHub → Settings → Secrets and variables → Actions → Variables:
-   `CMS_API_URL=https://cms.artha.co.id`.
+| | |
+|---|---|
+| URL | `https://cms.artha.co.id` (DNS A record → ARMADA-SRV) |
+| App / smoke-test port | `127.0.0.1:4310` / `4311` |
+| PM2 app | `artha-cms` |
+| Settings | `D:\ARMADA_SYSTEM\ArthaCMS\config\.env` (template: `deploy/windows/config.env.example`) |
 
-Each release:
-
-```bash
-npm run build && npm run admin:build     # locally
-```
-
-Upload `dist/`, `drizzle/`, `admin/dist/`, `package.json`, `package-lock.json` (and `seed/` the
-first time) to the application root, then **Run NPM Install** and **Restart** in Setup Node.js
-App. Migrations run at startup. First time only, in cPanel Terminal (enter the app's virtual
-environment with the command the Node.js App page shows):
-
-```bash
-npm run create-admin -- admin@artha.co.id "a long password"
-npm run import-news
-```
-
-Check: `https://cms.artha.co.id/api/health` → `{"status":"ok"}`.
+CD is pull-based: a scheduled task on the server checks `main` every 2 minutes and deploys a
+commit once its **Lint, build & test** check has passed. GitHub never connects to the server.
 
 ## Backups
 
-Back up **both** the PostgreSQL database and the `uploads/` folder (cPanel Backup). The covers
+Back up **both** the PostgreSQL database and the `uploads/` folder (`deploy/windows/backup.ps1`; every deploy also makes one). The covers
 exist only there.
