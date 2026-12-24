@@ -61,16 +61,25 @@ export function ArticleEditPage() {
   }
 
   // Splits a whole pasted article into title, excerpt and body blocks (parseArticleText.js).
+  // A paste replaces the tab's title and excerpt too: they may still hold the other language's
+  // text (e.g. an imported article whose English copy is the Indonesian one).
   function fillFromText(raw) {
     const current = article[locale]
-    const parsed = parseArticleText(raw, current)
+    const parsed = parseArticleText(raw)
     const filled = [parsed.title && 'title', parsed.excerpt && 'excerpt'].filter(Boolean)
     if (parsed.body.length > 0) filled.push(`${parsed.body.length} body blocks`)
     if (filled.length === 0) return
+    const replaced = [
+      parsed.title && current.title.trim() && current.title.trim() !== parsed.title && 'title',
+      parsed.excerpt &&
+        current.excerpt.trim() &&
+        current.excerpt.trim() !== parsed.excerpt &&
+        'excerpt',
+      parsed.body.length > 0 && current.body.length > 0 && 'body',
+    ].filter(Boolean)
     if (
-      parsed.body.length > 0 &&
-      current.body.length > 0 &&
-      !confirm('Replace the current article body with the pasted text?')
+      replaced.length > 0 &&
+      !confirm(`Replace the current ${replaced.join(', ')} with the pasted text?`)
     ) {
       return
     }
