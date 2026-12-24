@@ -38,5 +38,5 @@ The CMS for the Insights articles of the Artha Company website (README.md has th
 - `src/articles/article.schema.ts` is the contract with the website repo (`Company-Profile-Artha`): the same article shape its `ArticleBody.jsx` renders. Change it only together with `admin/src/features/articles/components/BlockEditor.jsx` and the website.
 - `GET /api/articles` is what the website build downloads: keep its fields and shape stable.
 - Database: PostgreSQL through `@nestjs/drizzle`. After changing `src/db/schema.ts`, run `npm run db:generate -- --name=<change>` and commit the SQL in `drizzle/`; the app migrates at startup.
-- Hosting is cPanel's Node.js runner, which loads `dist/main.js` with `require()`: no top-level await in `src/main.ts` or anything it imports.
-- Observability: NestJS Observe was removed when the project was created (not requested; the app runs on cPanel). Don't add telemetry services without the owner's approval.
+- Hosting is ARMADA-SRV (Windows): PM2 runs `dist/main.js` behind nginx, deployed by `deploy/windows/` like the Armada CMS. Keep `src/main.ts` free of top-level await all the same.
+- Observability: NestJS Observe was removed when the project was created (not requested). Don't add telemetry services without the owner's approval.
